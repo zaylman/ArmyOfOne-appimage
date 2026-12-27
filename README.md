@@ -78,16 +78,44 @@ newer).
 
 ### Build it
 
-On any 64-bit Linux with Python 3.9 or later, `ar` (binutils), `ldd` and a
-`tar` that reads zstd:
+It builds on any 64-bit Linux, and nothing gets installed on your system beyond
+the tools in step 1.
 
-```
-python3 tools/build_ui_manifest.py
-python3 tools/build_appimage.py
-```
+1. Install Git, Python 3.9 or later, binutils and zstd:
 
-The result is `dist/ArmyOfOne-x86_64.AppImage`, about 200 MB. The script
-downloads what it needs, and nothing gets installed on your system.
+   ```
+   sudo pacman -S --needed git python binutils zstd      # Arch, CachyOS
+   sudo apt install git python3 binutils zstd            # Ubuntu, Debian
+   sudo dnf install git python3 binutils zstd            # Fedora
+   ```
+
+2. Clone this fork. The Linux version is on its own branch for now:
+
+   ```
+   git clone -b claude/project-thread-u1145o https://github.com/zaylman/ArmyOfOne-appimage.git
+   cd ArmyOfOne-appimage
+   ```
+
+3. Build it:
+
+   ```
+   python3 tools/build_ui_manifest.py
+   python3 tools/build_appimage.py
+   ```
+
+   The first build downloads Python, Qt and the AppImage tools into
+   `build/appimage`, each checked against a pinned sha256, so it needs an
+   internet connection and about 1.5 GB of free space. Add `--fast` to the second
+   command for a quicker, slightly larger build to try out.
+
+4. Run it:
+
+   ```
+   ./dist/ArmyOfOne-x86_64.AppImage
+   ```
+
+That one file, about 200 MB, is all you need to keep or copy to another PC. What
+the build script does is in [docs/building.md](docs/building.md#the-appimage).
 
 ### What changed from Windows
 
