@@ -57,22 +57,71 @@ probably show a SmartScreen warning since the app isn't code signed, just click
 run into anything else on the first run, I put notes for that in
 [docs/windows.md](docs/windows.md).
 
-### Linux
+On Linux, see [Linux](#linux) below.
 
-1. Start each game once from Steam and close it, so Proton sets it up.
-2. Download `ArmyOfOne-x86_64.AppImage`, and allow it to run: right click >
-   Properties > Permissions, or `chmod +x ArmyOfOne-x86_64.AppImage`.
-3. Run it, pick a game and hit Apply. There are no launch options to paste.
+## Linux
 
-It needs a 64-bit system from 2022 or later (glibc 2.34) and the Steam versions
-of the games. What's different from Windows is in [docs/linux.md](docs/linux.md).
+This fork runs on Linux as an AppImage: the same app, with its own Python and
+Qt inside, for the Steam versions of the games under Proton. You'll need a
+64-bit system with glibc 2.34 or later (Ubuntu 22.04, Debian 12, Fedora 35 or
+newer).
+
+### Run it
+
+1. Start each game once from Steam and close it, so Proton sets it up. XIII and
+   XIII-2 may show Square Enix's launcher; press Play there once.
+2. Get `ArmyOfOne-x86_64.AppImage`. There's no release with it yet, so
+   [build it](#build-it) for now.
+3. Allow it to run, with `chmod +x ArmyOfOne-x86_64.AppImage` or in the file's
+   Properties > Permissions.
+4. Open it, pick a game and hit Apply. There are no launch options to paste.
+
+### Build it
+
+On any 64-bit Linux with Python 3.9 or later, `ar` (binutils), `ldd` and a
+`tar` that reads zstd:
+
+```
+python3 tools/build_ui_manifest.py
+python3 tools/build_appimage.py
+```
+
+The result is `dist/ArmyOfOne-x86_64.AppImage`, about 200 MB. The script
+downloads what it needs, and nothing gets installed on your system.
+
+### What changed from Windows
+
+| | Windows | Linux |
+|---|---|---|
+| The window | Edge WebView2 | Qt WebEngine, inside the AppImage |
+| Packaging | PyInstaller, a zipped folder | one AppImage file |
+| Finding the games | Steam's registry entry | Steam's own folders, Flatpak included |
+| 4GB patch | applied to the exe | left off, Proton already gives the games that memory |
+| A mod's DLLs beside the exe | load by themselves | the app sets the override in that game's Proton prefix, and Revert removes it |
+| Fabula-Lous Shader | uses Windows' shader compiler | uses a copy of Microsoft's from the game's own prefix, since Wine's can't build it |
+| Mods with their own Windows programs | run directly | run through Wine, in a prefix of the app's own |
+| Nexus download links | registry entry | a `.desktop` entry, unless another mod manager has them |
+
+### What's been tested
+
+On CachyOS (KDE, NVIDIA) with Proton Experimental, all three games start with
+NovaFix, ArmyOfOne's add-ons and the Fabula-Lous Shader loaded, and Revert
+takes them back off. The app also opens on a bare Ubuntu 22.04.
+
+Not tested yet: playing past the opening screens, the big HD packs, a Nexus
+download from start to finish, Steam Deck, the Flatpak Steam, and AMD or Intel
+graphics.
+
+The details, and what to try if it won't start, are in
+[docs/linux.md](docs/linux.md).
 
 ## Something broke?
 
 Sorry about that! Open an issue and attach the log for whatever broke, and I'll
 take a look when I can:
 
-- The patcher: `%LOCALAPPDATA%\FFXIIITrilogyPatcher\patcher.log`
+- The patcher: `%LOCALAPPDATA%\FFXIIITrilogyPatcher\patcher.log`, or
+  `~/.local/share/FFXIIITrilogyPatcher/patcher.log` on Linux
 - NovaFix: `NovaFix.log` next to the game's exe (XIII: `white_data\prog\win\bin`, XIII-2: `alba_data\prog\win\bin`, LR: the game's main folder)
 - ArmyOfOne's own add-ons (Save Anywhere, XIII-2's audio fix, LR's mouse, shadows and engine fixes): each one's `.log` in its folder under `addons` next to NovaFix (like `addons\lr-engine-fixes`)
 
@@ -92,7 +141,8 @@ where they are.
 
 For anyone curious about how it all works:
 
-- It's a Python app with a web UI (pywebview), packaged with PyInstaller
+- It's a Python app with a web UI (pywebview), packaged with PyInstaller on
+  Windows and as an AppImage on Linux
 - Native C++ add-ons hook into the games directly for Lightning Returns' mouse
   support, stutter fixes, shadows and ambient occlusion, Save Anywhere, XIII-2's
   audio fix, and a DLL shim that lets XIII's memory fix get past its DRM check
